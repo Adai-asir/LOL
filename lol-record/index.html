@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>随机分组 · 战绩榜</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#eef1f6;color:#1f2430;-webkit-font-smoothing:antialiased}
+#app{max-width:540px;margin:0 auto;min-height:100vh;background:#fff;box-shadow:0 0 24px rgba(0,0,0,.08);padding-bottom:78px}
+header{position:sticky;top:0;z-index:10;background:linear-gradient(135deg,#312e81,#1d4ed8 60%,#2563eb);color:#fff;padding:14px 16px 12px;border-radius:0 0 14px 14px}
+h1{font-size:19px;font-weight:700;letter-spacing:.5px}
+#sub{font-size:12px;opacity:.85;margin-top:3px}
+main{padding:14px 14px 0}
+.card{background:#f8fafc;border:1px solid #e7ecf3;border-radius:12px;padding:12px;margin-bottom:12px}
+.card h3{font-size:14px;margin-bottom:8px;color:#334155}
+.hint{font-size:12px;color:#7c8698;line-height:1.7;margin-top:8px}
+nav#tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:540px;display:flex;background:#fff;border-top:1px solid #e5e9f2;padding:5px 4px calc(5px + env(safe-area-inset-bottom));z-index:10}
+nav#tabs button{flex:1;border:0;background:none;font-size:11px;color:#8a93a6;padding:4px 2px;border-radius:10px;cursor:pointer}
+nav#tabs button .ic{display:block;font-size:20px;line-height:1.25}
+nav#tabs button.on{color:#2563eb;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #dbe3ee;background:#fff;border-radius:999px;padding:5px 12px 5px 6px;font-size:14px;cursor:pointer;color:#98a2b3}
+.chip.on{border-color:#2563eb;background:#eff6ff;color:#1e40af;font-weight:600}
+.chip.rm{padding:5px 6px}
+.av{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;color:#fff;font-size:13px;flex:none}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:700;cursor:pointer;margin-top:10px}
+.btn-blue{background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff}
+.btn-red{background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff}
+.btn-ghost{background:#fff;border:1.5px solid #dbe3ee;color:#475569;font-weight:600;font-size:14px;padding:10px}
+.btn:disabled{opacity:.5;cursor:default}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.team{border-radius:12px;padding:10px;border:1.5px solid}
+.team .tt{font-size:13px;font-weight:700;margin-bottom:8px}
+.teamA{background:#eff6ff;border-color:#93c5fd}.teamA .tt{color:#1d4ed8}
+.teamB{background:#fef2f2;border-color:#fca5a5}.teamB .tt{color:#dc2626}
+.team .chips{flex-direction:column;display:flex}
+.pchip{display:flex;align-items:center;gap:6px;background:#ffffffcc;border-radius:9px;padding:4px 8px 4px 4px;font-size:14px;cursor:pointer;color:#334155}
+.locktip{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:9px 12px;font-size:12.5px;color:#92400e;line-height:1.7;margin-bottom:12px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.sum div{background:#f8fafc;border:1px solid #e7ecf3;border-radius:12px;text-align:center;padding:10px 4px}
+.sum b{display:block;font-size:20px;color:#1d4ed8}
+.sum span{font-size:11px;color:#7c8698}
+.row{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid #f1f5f9}
+.row:last-child{border-bottom:0}
+.row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.row .rk{width:22px;text-align:center;color:#94a3b8;font-weight:700;font-size:13px}
+.row .st{font-size:12px;color:#64748b;text-align:right;flex:none}
+.row .pct{width:48px;text-align:right;font-weight:700;font-size:14px;flex:none}
+.bar{position:relative;height:6px;background:#eef2f7;border-radius:99px;overflow:hidden;margin-top:4px}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#22c55e,#4ade80)}
+.rank1 .rk{color:#d97706}.rank2 .rk{color:#64748b}.rank3 .rk{color:#b45309}
+.hrow{padding:10px 4px;border-bottom:1px solid #f1f5f9;font-size:13px}
+.hrow:last-child{border-bottom:0}
+.hrow .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.hrow .dt{color:#7c8698;font-size:12px}
+.wA{color:#1d4ed8;font-weight:700}.wB{color:#dc2626;font-weight:700}
+.hrow .vs{color:#475569;line-height:1.6}
+.del{border:0;background:none;color:#cbd5e1;font-size:16px;cursor:pointer;padding:2px 6px}
+.del:hover{color:#ef4444}
+textarea{width:100%;border:1.5px solid #dbe3ee;border-radius:10px;padding:10px;font-size:13px;font-family:inherit;resize:vertical;background:#fff;color:#334155}
+textarea:focus{outline:none;border-color:#2563eb}
+input[type=text]{width:100%;border:1.5px solid #dbe3ee;border-radius:10px;padding:10px 12px;font-size:15px;font-family:inherit}
+input[type=text]:focus{outline:none;border-color:#2563eb}
+.inrow{display:flex;gap:8px}
+.inrow input{flex:1}
+.mini{font-size:12px;color:#7c8698;margin-top:6px}
+.tag{display:inline-block;font-size:10px;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.tg-up{background:#dcfce7;color:#15803d}.tg-rest{background:#f1f5f9;color:#94a3b8}
+.bdg{display:inline-block;font-size:10px;border-radius:6px;padding:1px 6px;margin-left:6px;font-weight:700}
+.bdg-g{background:#dcfce7;color:#15803d}.bdg-r{background:#fee2e2;color:#b91c1c}
+.subhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px}
+.subhead .cnt{font-size:11px;color:#94a3b8}
+.empty{text-align:center;color:#94a3b8;font-size:13px;padding:26px 10px}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-8px);background:#111827ee;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:86vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.sec{margin-bottom:14px}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+<h1>🎲 随机分组 · 战绩榜</h1>
+<div id="sub">本机已保存 0 场 · 记录即时保存</div>
+</header>
+<main id="page"></main>
+<nav id="tabs">
+<button data-act="tab" data-tab="group"><span class="ic">🎲</span>分组</button>
+<button data-act="tab" data-tab="rank"><span class="ic">🏆</span>战绩</button>
+<button data-act="tab" data-tab="pair"><span class="ic">🔍</span>对位</button>
+<button data-act="tab" data-tab="sync"><span class="ic">🔄</span>同步</button>
+<button data-act="tab" data-tab="roster"><span class="ic">👥</span>名单</button>
+</nav>
+</div>
+<div id="toast"></div>
+<input type="file" id="jfile" accept=".json,application/json" style="display:none">
+<script>
+'use strict';
+var CS='0123456789abcdefghijklmnopqrstuvwxyz';
+var KEY='fenzu-v1';
+var state={roster:[],matches:[],lock:null};
+var curTab='group';
+var selPerson='';
+var toastTimer=null;
+
+function save(){localStorage.setItem(KEY,JSON.stringify(state));}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.roster)&&Array.isArray(s.matches)){state={roster:s.roster,matches:s.matches,lock:s.lock||null};}}catch(e){}}
+function findR(n){for(var i=0;i<state.roster.length;i++)if(state.roster[i].name===n)return state.roster[i];return null;}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show')},2400);}
+function av(n){var h=0;for(var i=0;i<n.length;i++)h=(h*33+n.charCodeAt(i))%360;return '<span class="av" style="background:hsl('+h+',62%,46%)">'+esc(n.charAt(0))+'</span>';}
+function py(a,b){return a.localeCompare(b,'zh-Hans-CN-u-co-pinyin');}
+function fmtDate(id){var d=new Date(parseInt(id,36)*1000);return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日 '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');}
+
+/* ---------- 记录码 ---------- */
+function idxWidth(base){return base<=36?1:Math.ceil(Math.log(base)/Math.log(36));}
+function encIdx(i,w){if(w===1)return CS[i];var s='';for(var k=0;k<w;k++){s=CS[i%36]+s;i=Math.floor(i/36);}return s;}
+function genCode(){
+  var extra=[];
+  state.matches.forEach(function(m){m.a.concat(m.b).forEach(function(n){if(!findR(n)&&extra.indexOf(n)<0)extra.push(n);});});
+  var names=state.roster.map(function(r){return r.name;}).concat(extra);
+  if(!names.length)return '';
+  var base=names.length,w=idxWidth(base);
+  function idx(n){var i=names.indexOf(n);return encIdx(i,w);}
+  var ms=state.matches.slice().sort(function(x,y){return x.id<y.id?-1:x.id>y.id?1:0;})
+    .map(function(m){return m.id+'.'+m.winner+'.'+m.a.map(idx).join('')+'.'+m.b.map(idx).join('');}).join(';');
+  return 'G2~'+names.join(',')+'~'+ms;
+}
+function applyMerge(code){
+  code=(code||'').trim();
+  if(!/^G\d+~/.test(code))throw new Error('格式不对，应以 G2~ 开头');
+  var parts=code.split('~');
+  if(parts.length!==3)throw new Error('格式不对，应为「G2~名单~场次」三段');
+  var names=parts[1].split(',');
+  if(!names.length||names.some(function(n){return !n;}))throw new Error('名单段为空');
+  var base=names.length,w=idxWidth(base);
+  function decCh(ch){var i=CS.indexOf(ch);if(i<0)throw new Error('名字序号「'+ch+'」不合法');if(i>=base)throw new Error('名字序号「'+ch+'」超出名单范围');return names[i];}
+  function decStr(s){
+    if(w===1)return s.split('').map(decCh);
+    var out=[];for(var k=0;k<s.length;k+=w){var seg=s.substr(k,w);var v=0;for(var j=0;j<seg.length;j++){var ci=CS.indexOf(seg.charAt(j));if(ci<0)throw new Error('名字序号「'+seg+'」不合法');v=v*36+ci;}if(v>=base)throw new Error('名字序号「'+seg+'」超出名单范围');out.push(names[v]);}
+    return out;
+  }
+  var newM=[],skipped=0,seen={};
+  state.matches.forEach(function(m){seen[m.id]=1;});
+  if(parts[2]){
+    var segs=parts[2].split(';');
+    for(var i=0;i<segs.length;i++){
+      var seg=segs[i];if(!seg)continue;
+      var f=seg.split('.');
+      if(f.length!==4)throw new Error('场次「'+seg+'」格式不对');
+      var id=f[0],win=f[1];
+      if(!/^[0-9a-z]+$/.test(id))throw new Error('场次编号「'+id+'」不合法');
+      if(win!=='A'&&win!=='B')throw new Error('胜负标记「'+win+'」不合法');
+      if(seen[id]){skipped++;continue;}
+      seen[id]=1;
+      newM.push({id:id,winner:win,a:decStr(f[2]),b:decStr(f[3])});
+    }
+  }
+  var newNames=[];
+  names.forEach(function(n){if(!findR(n)){state.roster.push({name:n,resting:true});newNames.push(n);}});
+  state.matches.push.apply(state.matches,newM);
+  save();
+  return {added:newM.length,skipped:skipped,newNames:newNames};
+}
+
+/* ---------- 分组 ---------- */
+function drawGroups(){
+  var players=state.roster.filter(function(r){return !r.resting;}).map(function(r){return r.name;});
+  if(players.length<6){toast('至少需要 6 人（3v3 起步）');return;}
+  if(players.length%2){toast('人数需要是偶数，现在 '+players.length+' 人');return;}
+  for(var i=players.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=players[i];players[i]=players[j];players[j]=t;}
+  var h=players.length/2;
+  state.lock={a:players.slice(0,h),b:players.slice(h)};
+  save();render();
+}
+function normalizeLock(){var L=state.lock;while(L.a.length-L.b.length>=2)L.b.push(L.a.pop());while(L.b.length-L.a.length>=2)L.a.push(L.b.pop());}
+function lockTeams(){
+  var L=state.lock;if(!L)return null;
+  function ok(n){var r=findR(n);return r&&!r.resting;}
+  return {a:L.a.filter(ok),b:L.b.filter(ok),
+    bench:state.roster.filter(function(r){return !r.resting&&L.a.indexOf(r.name)<0&&L.b.indexOf(r.name)<0;}).map(function(r){return r.name;})};
+}
+function lockRemove(side,n){var arr=side==='A'?state.lock.a:state.lock.b;var i=arr.indexOf(n);if(i>=0)arr.splice(i,1);normalizeLock();save();render();}
+function lockAdd(n){
+  var L=state.lock;
+  if(L.a.length<L.b.length)L.a.push(n);
+  else if(L.b.length<L.a.length)L.b.push(n);
+  else (Math.random()<0.5?L.a:L.b).push(n);
+  normalizeLock();save();render();
+}
+function recordWinner(w){
+  if(!state.lock)return;
+  var t=lockTeams();
+  if(!t.a.length||!t.b.length){toast('两队都要有人才能记录胜负');return;}
+  var sec=Math.floor(Date.now()/1000);
+  var seen={};state.matches.forEach(function(m){seen[m.id]=1;});
+  while(seen[sec.toString(36)])sec++;
+  state.matches.push({id:sec.toString(36),winner:w,a:t.a.slice(),b:t.b.slice()});
+  state.lock=null;save();render();
+  toast(w==='A'?'已记录：A 队胜 🏆':'已记录：B 队胜 🏆');
+}
+
+/* ---------- 统计 ---------- */
+function personalStats(){
+  var st={};
+  state.matches.forEach(function(m){
+    m.a.concat(m.b).forEach(function(n){if(!st[n])st[n]={g:0,w:0};st[n].g++;});
+    (m.winner==='A'?m.a:m.b).forEach(function(n){st[n].w++;});
+  });
+  return st;
+}
+function partnerStats(p){
+  var st={};
+  state.matches.forEach(function(m){
+    var side=m.a.indexOf(p)>=0?'a':(m.b.indexOf(p)>=0?'b':null);
+    if(!side)return;
+    var won=(m.winner==='A')===(side==='a');
+    m[side].forEach(function(n){if(n===p)return;if(!st[n])st[n]={g:0,w:0};st[n].g++;if(won)st[n].w++;});
+  });
+  return st;
+}
+function oppStats(p){
+  var st={};
+  state.matches.forEach(function(m){
+    var side=m.a.indexOf(p)>=0?'a':(m.b.indexOf(p)>=0?'b':null);
+    if(!side)return;
+    var other=side==='a'?'b':'a';
+    var won=(m.winner==='A')===(side==='a');
+    m[other].forEach(function(n){if(!st[n])st[n]={g:0,w:0};st[n].g++;if(won)st[n].w++;});
+  });
+  return st;
+}
+function allNames(){
+  var s={};state.roster.forEach(function(r){s[r.name]=1;});
+  state.matches.forEach(function(m){m.a.concat(m.b).forEach(function(n){s[n]=1;});});
+  return Object.keys(s);
+}
+
+/* ---------- 页面渲染 ---------- */
+function render(){
+  document.getElementById('sub').textContent='本机已保存 '+state.matches.length+' 场 · 记录即时保存';
+  var btns=document.querySelectorAll('#tabs button');
+  for(var i=0;i<btns.length;i++)btns[i].classList.toggle('on',btns[i].dataset.tab===curTab);
+  var el=document.getElementById('page');
+  if(curTab==='group')el.innerHTML=renderGroup();
+  else if(curTab==='rank')el.innerHTML=renderRank();
+  else if(curTab==='pair')el.innerHTML=renderPair();
+  else if(curTab==='sync')el.innerHTML=renderSync();
+  else el.innerHTML=renderRoster();
+}
+function renderGroup(){
+  if(state.lock)return renderLock();
+  var act=state.roster.filter(function(r){return !r.resting;}).length;
+  var chips=state.roster.map(function(r){
+    return '<button class="chip '+(r.resting?'':'on')+'" data-act="rest" data-n="'+esc(r.name)+'">'+av(r.name)+esc(r.name)+'</button>';
+  }).join('');
+  var h='<div class="card"><div class="subhead"><h3>参赛人员</h3><span class="cnt">已选 '+act+' 人</span></div>';
+  h+=chips?'<div class="chips">'+chips+'</div>':'<div class="empty">名单还是空的，先去「👥 名单」添加人</div>';
+  if(state.roster.length)h+='<div style="margin-top:10px;display:flex;gap:8px"><button class="btn btn-ghost" style="margin:0" data-act="allIn">全选</button><button class="btn btn-ghost" style="margin:0" data-act="allOut">全不选</button></div>';
+  h+='<div class="hint">点名字切换上不上场 · 至少 6 人、人数为偶数才能分组（3v3 起步）</div></div>';
+  h+='<button class="btn btn-blue" data-act="draw" '+(act<6?'disabled':'')+'>🎲 抽签分组</button>';
+  h+='<div class="hint" style="text-align:center;margin-top:8px">抽签一次即锁定，防止争议；记录胜负后才能重新抽签</div>';
+  return h;
+}
+function renderLock(){
+  var t=lockTeams();
+  var h='<div class="locktip">🔒 <b>抽签已锁定</b>：本局人员已固定，记录胜负后自动解锁。<br>点队员名字可临时移出；点下方「补人区」的名字可补入（自动去人少的一队）。</div>';
+  h+='<div class="teams">';
+  h+='<div class="team teamA"><div class="tt">A 队 · '+t.a.length+' 人</div><div class="chips">'+(t.a.map(function(n){return '<div class="pchip" data-act="lockRm" data-side="A" data-n="'+esc(n)+'">'+av(n)+esc(n)+'</div>';}).join('')||'<div class="empty" style="padding:8px">空</div>')+'</div></div>';
+  h+='<div class="team teamB"><div class="tt">B 队 · '+t.b.length+' 人</div><div class="chips">'+(t.b.map(function(n){return '<div class="pchip" data-act="lockRm" data-side="B" data-n="'+esc(n)+'">'+av(n)+esc(n)+'</div>';}).join('')||'<div class="empty" style="padding:8px">空</div>')+'</div></div>';
+  h+='</div>';
+  if(t.bench.length){
+    h+='<div class="card" style="margin-top:10px"><div class="subhead"><h3>补人区（点名字补入）</h3></div><div class="chips">';
+    h+=t.bench.map(function(n){return '<button class="chip" data-act="lockAdd" data-n="'+esc(n)+'">'+av(n)+esc(n)+'</button>';}).join('');
+    h+='</div></div>';
+  }
+  h+='<button class="btn btn-blue" data-act="win" data-side="A">🏆 A 队胜</button>';
+  h+='<button class="btn btn-red" data-act="win" data-side="B">🏆 B 队胜</button>';
+  h+='<button class="btn btn-ghost" data-act="cancel">放弃本场（不记录）</button>';
+  return h;
+}
+function statRowHtml(rk,n,g,w,extra){
+  var rate=g?Math.round(w/g*1000)/10:0;
+  return '<div class="row '+(rk<=3?'rank'+rk:'')+'"><span class="rk">'+rk+'</span>'+av(n)+'<span class="nm">'+esc(n)+(extra||'')+'</span><span class="st">'+g+'场 '+w+'胜 '+(g-w)+'负</span><span class="pct">'+rate+'%</span><div style="flex-basis:100%"></div><div class="bar"><i style="width:'+rate+'%"></i></div></div>';
+}
+function renderRank(){
+  var st=personalStats();
+  var names=allNames();
+  if(!names.length)return '<div class="empty">还没有任何数据<br>去「🎲 分组」抽一签，打完记录胜负吧</div>';
+  var total=0,apps=0;
+  names.forEach(function(n){if(st[n]){total++;apps+=st[n].g;}});
+  names.sort(function(a,b){
+    var A=st[a]||{g:0,w:0},B=st[b]||{g:0,w:0};
+    return (B.w/(B.g||1))-(A.w/(A.g||1))||B.g-A.g||py(a,b);
+  });
+  var h='<div class="sum"><div><b>'+state.matches.length+'</b><span>总场次</span></div><div><b>'+total+'</b><span>参战人数</span></div><div><b>'+apps+'</b><span>累计出场</span></div></div>';
+  h+='<div class="card"><h3>🏆 排行榜</h3>';
+  names.forEach(function(n,i){var s=st[n]||{g:0,w:0};h+=statRowHtml(i+1,n,s.g,s.w);});
+  h+='</div>';
+  var hist=state.matches.slice().sort(function(a,b){return a.id<b.id?1:a.id>b.id?-1:0;}).slice(0,10);
+  h+='<div class="card"><div class="subhead"><h3>🕐 最近对战</h3><span class="cnt">只展示最近 10 场</span></div>';
+  if(!state.matches.length)h+='<div class="empty">暂无对局</div>';
+  hist.forEach(function(m){
+    h+='<div class="hrow"><div class="hd"><span class="dt">'+fmtDate(m.id)+'</span><span><span class="'+(m.winner==='A'?'wA':'wB')+'">'+m.winner+' 队胜</span> <button class="del" data-act="delMatch" data-mid="'+m.id+'" title="删除这场">🗑</button></span></div>';
+    h+='<div class="vs"><b class="wA">A</b> '+m.a.map(esc).join('、')+'　<b class="wB">vs</b> '+m.b.map(esc).join('、')+'</div></div>';
+  });
+  h+='</div>';
+  return h;
+}
+function pairRows(st,bestTxt,worstTxt){
+  var arr=Object.keys(st).map(function(n){return {n:n,g:st[n].g,w:st[n].w};});
+  arr.sort(function(x,y){return y.g-x.g||(y.w/y.g-x.w/x.g)||py(x.n,y.n);});
+  if(!arr.length)return '<div class="empty">暂无同场记录</div>';
+  var q=arr.filter(function(x){return x.g>=2;}),best=null,worst=null;
+  q.forEach(function(x){if(!best||x.w/x.g>best.w/best.g)best=x;if(!worst||x.w/x.g<worst.w/worst.g)worst=x;});
+  if(best&&worst===best)worst=null;
+  return arr.map(function(x){
+    var rate=Math.round(x.w/x.g*1000)/10;
+    var badge='';
+    if(best&&x===best)badge='<span class="bdg bdg-g">'+bestTxt+'</span>';
+    else if(worst&&x===worst)badge='<span class="bdg bdg-r">'+worstTxt+'</span>';
+    return '<div class="row">'+av(x.n)+'<span class="nm">'+esc(x.n)+badge+'</span><span class="st">'+x.g+'场 '+x.w+'胜</span><span class="pct">'+rate+'%</span><div style="flex-basis:100%"></div><div class="bar"><i style="width:'+rate+'%"></i></div></div>';
+  }).join('');
+}
+function renderPair(){
+  var names=allNames().sort(py);
+  if(!names.length)return '<div class="empty">还没有数据，先记录几场吧</div>';
+  if(selPerson&&names.indexOf(selPerson)<0)selPerson='';
+  if(!selPerson)selPerson=names[0];
+  var h='<div class="card"><div class="subhead"><h3>选人</h3></div><div class="chips">';
+  h+=names.map(function(n){return '<button class="chip '+(n===selPerson?'on':'')+'" data-act="pick" data-n="'+esc(n)+'">'+esc(n)+'</button>';}).join('');
+  h+='</div></div>';
+  var s=personalStats()[selPerson]||{g:0,w:0};
+  var rate=s.g?Math.round(s.w/s.g*1000)/10:0;
+  h+='<div class="card"><div class="row" style="border:0;padding:0">'+av(selPerson)+'<span class="nm" style="font-size:17px;font-weight:700">'+esc(selPerson)+'</span><span class="st">'+s.g+'场 '+s.w+'胜 '+(s.g-s.w)+'负</span><span class="pct">'+rate+'%</span></div></div>';
+  h+='<div class="card"><h3>🤝 同队搭档胜率</h3>';
+  h+=pairRows(partnerStats(selPerson),'最搭','最坑');
+  h+='<div class="hint">胜率 = 你和 TA 同队时的胜场 ÷ 同队场次（≥2 场才参与「最搭 / 最坑」评定）</div></div>';
+  h+='<div class="card"><h3>⚔️ 正面对战胜率（我方视角）</h3>';
+  h+=pairRows(oppStats(selPerson),'我最克','最克我');
+  h+='<div class="hint">统计基于本机保存的 '+state.matches.length+' 场记录</div></div>';
+  return h;
+}
+function renderSync(){
+  var code=genCode();
+  var h='<div class="card"><h3>📊 数据存哪里？</h3><div class="hint" style="margin-top:0">① 所有数据只保存在<b>本机浏览器</b>里，不联网、不注册、不用登录，断网也能用。<br>② 换设备 / 多人各自记录时：把「记录码」复制给对方，在对方设备上合并即可，<b>重复场次自动跳过</b>。<br>③ 建议每次打完当天合并一次，由一人统一保管全部战绩。</div></div>';
+  h+='<div class="card"><h3>📤 我的记录码</h3>';
+  if(code){
+    h+='<textarea id="codeOut" readonly rows="4">'+esc(code)+'</textarea>';
+    h+='<div class="mini">共 '+code.length+' 字 · 已包含全部名单与 '+state.matches.length+' 场记录</div>';
+    h+='<button class="btn btn-blue" data-act="copy">📋 复制记录码</button>';
+  }else{
+    h+='<div class="empty">还没有数据可导出<br>先去添加名单或打一场吧</div>';
+  }
+  h+='</div>';
+  h+='<div class="card"><h3>📥 合并他人记录码</h3><textarea id="mergeIn" rows="4" placeholder="粘贴对方发来的记录码（G2~ 开头）"></textarea><button class="btn btn-blue" data-act="merge">合并到本机</button><div class="hint">合并进来的新朋友默认「休息」，去名单页可切换上场。</div></div>';
+  h+='<div class="card"><h3>💾 JSON 备份（可选）</h3><button class="btn btn-ghost" style="margin:0" data-act="export">导出 JSON 备份文件</button><button class="btn btn-ghost" data-act="import" style="margin-top:8px">导入 JSON 备份（覆盖本机）</button><button class="btn btn-ghost" style="margin-top:8px;color:#dc2626" data-act="clear">清空本机全部数据</button></div>';
+  return h;
+}
+function renderRoster(){
+  var st=personalStats();
+  var h='<div class="card"><h3>➕ 添加成员</h3><div class="inrow"><input type="text" id="nameIn" placeholder="输入名字，回车或点添加" maxlength="20"><button class="btn btn-blue" style="margin:0;width:auto;padding:10px 18px" data-act="add">添加</button></div>';
+  h+='<div style="margin-top:10px"><textarea id="batchIn" rows="3" placeholder="批量粘贴：换行、逗号、空格、顿号分隔均可"></textarea><button class="btn btn-ghost" data-act="batch">批量添加</button></div>';
+  h+='<div class="hint">名字里不能带 , . ; ~ 这些符号（会破坏记录码格式）。手动添加默认上场。</div></div>';
+  var list=state.roster.slice().sort(function(a,b){return py(a.name,b.name);});
+  h+='<div class="card"><div class="subhead"><h3>👥 名单（'+state.roster.length+' 人）</h3></div>';
+  if(!list.length)h+='<div class="empty">名单为空</div>';
+  list.forEach(function(r){
+    var s=st[r.name]||{g:0,w:0};
+    var rate=s.g?Math.round(s.w/s.g*1000)/10:0;
+    h+='<div class="row">'+av(r.name)+'<span class="nm">'+esc(r.name)+'<span class="tag '+(r.resting?'tg-rest':'tg-up')+'">'+(r.resting?'休息':'上场')+'</span></span>';
+    h+='<button class="chip '+(r.resting?'':'on')+'" style="padding:3px 10px;font-size:12px" data-act="rest" data-n="'+esc(r.name)+'">'+(r.resting?'上场':'休息')+'</button>';
+    h+='<span class="st">'+s.g+'场 '+rate+'%</span>';
+    h+='<button class="del" data-act="rmName" data-n="'+esc(r.name)+'" title="从名单移除">✕</button></div>';
+  });
+  h+='<div class="hint">「休息」的人不参与抽签；从名单移除后历史战绩仍保留。合并记录码进来的新朋友默认休息。</div></div>';
+  return h;
+}
+
+/* ---------- 名单操作 ---------- */
+var BADCHAR=/[,.;~，。；、]/;
+function addName(){
+  var inp=document.getElementById('nameIn');
+  var n=(inp.value||'').trim();
+  if(!n){toast('先输入名字');return;}
+  if(BADCHAR.test(n)){toast('名字里不能带 , . ; ~ 等符号');return;}
+  if(findR(n)){toast('「'+n+'」已经在名单里了');return;}
+  state.roster.push({name:n,resting:false});
+  save();inp.value='';render();toast('已添加「'+n+'」，默认上场');
+}
+function batchAdd(){
+  var ta=document.getElementById('batchIn');
+  var parts=(ta.value||'').split(/[\n\r,，、\t ]+/).map(function(s){return s.trim();}).filter(function(s){return s;});
+  if(!parts.length){toast('先粘贴名单');return;}
+  var ok=0,dup=0,bad=0;
+  parts.forEach(function(n){
+    if(BADCHAR.test(n)){bad++;return;}
+    if(findR(n)){dup++;return;}
+    state.roster.push({name:n,resting:false});ok++;
+  });
+  save();ta.value='';render();
+  toast('批量添加 '+ok+' 人'+(dup?'，重复跳过 '+dup+' 人':'')+(bad?'，非法 '+bad+' 个':''));
+}
+function exportJSON(){
+  var blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='lol战绩备份-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  toast('已导出 JSON 备份');
+}
+function importJSON(file){
+  var fr=new FileReader();
+  fr.onload=function(){
+    try{
+      var s=JSON.parse(fr.result);
+      if(!s||!Array.isArray(s.roster)||!Array.isArray(s.matches))throw new Error('结构不对');
+      if(!confirm('导入会覆盖本机当前数据（'+state.matches.length+' 场），确定？'))return;
+      state={roster:s.roster,matches:s.matches,lock:s.lock||null};
+      save();render();toast('导入成功：'+s.matches.length+' 场');
+    }catch(e){toast('导入失败：'+(e.message||e));}
+  };
+  fr.readAsText(file);
+}
+async function copyText(t){
+  if(!t){toast('还没有数据可复制');return;}
+  try{await navigator.clipboard.writeText(t);toast('已复制，发给队友吧');}
+  catch(e){
+    var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');toast('已复制，发给队友吧');}catch(e2){toast('复制失败，请长按手动复制');}
+    ta.remove();
+  }
+}
+function doMerge(){
+  var ta=document.getElementById('mergeIn');
+  var code=(ta.value||'').trim();
+  if(!code){toast('先粘贴对方的记录码');return;}
+  try{
+    var r=applyMerge(code);
+    ta.value='';render();
+    toast('合并完成：新增 '+r.added+' 场'+(r.skipped?'，跳过重复 '+r.skipped+' 场':'')+(r.newNames.length?'，新朋友 '+r.newNames.length+' 人（默认休息）':''));
+  }catch(e){toast('合并失败：'+(e.message||e));}
+}
+
+/* ---------- 事件 ---------- */
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-act]');
+  if(!el)return;
+  var act=el.dataset.act,n=el.dataset.n;
+  if(act==='tab'){curTab=el.dataset.tab;render();}
+  else if(act==='rest'){var r=findR(n);if(r){r.resting=!r.resting;save();render();}}
+  else if(act==='allIn'){state.roster.forEach(function(r){r.resting=false;});save();render();}
+  else if(act==='allOut'){state.roster.forEach(function(r){r.resting=true;});save();render();}
+  else if(act==='draw'){drawGroups();}
+  else if(act==='lockRm'){lockRemove(el.dataset.side,n);}
+  else if(act==='lockAdd'){lockAdd(n);}
+  else if(act==='win'){recordWinner(el.dataset.side);}
+  else if(act==='cancel'){if(confirm('放弃本场？不会记录任何结果')){state.lock=null;save();render();}}
+  else if(act==='add'){addName();}
+  else if(act==='batch'){batchAdd();}
+  else if(act==='rmName'){if(confirm('从名单移除「'+n+'」？历史战绩会保留')){state.roster=state.roster.filter(function(r){return r.name!==n;});save();render();toast('已移除「'+n+'」');}}
+  else if(act==='pick'){selPerson=n;render();}
+  else if(act==='copy'){copyText(genCode());}
+  else if(act==='merge'){doMerge();}
+  else if(act==='export'){exportJSON();}
+  else if(act==='import'){document.getElementById('jfile').click();}
+  else if(act==='clear'){if(confirm('清空本机全部数据？此操作不可恢复')){state={roster:[],matches:[],lock:null};selPerson='';save();render();toast('已清空');}}
+  else if(act==='delMatch'){if(confirm('删除这一场记录？删除后无法恢复')){state.matches=state.matches.filter(function(m){return m.id!==el.dataset.mid;});save();render();toast('已删除这一场');}}
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&e.target&&e.target.id==='nameIn')addName();
+});
+document.getElementById('jfile').addEventListener('change',function(e){
+  if(e.target.files&&e.target.files[0])importJSON(e.target.files[0]);
+  e.target.value='';
+});
+
+load();
+render();
+</script>
+</body>
+</html>
