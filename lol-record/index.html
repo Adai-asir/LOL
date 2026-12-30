@@ -110,7 +110,7 @@ function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show')},2400);}
 function av(n){var h=0;for(var i=0;i<n.length;i++)h=(h*33+n.charCodeAt(i))%360;return '<span class="av" style="background:hsl('+h+',62%,46%)">'+esc(n.charAt(0))+'</span>';}
 function py(a,b){return a.localeCompare(b,'zh-Hans-CN-u-co-pinyin');}
-function fmtDate(id){var d=new Date(parseInt(id,36)*1000);return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日 '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');}
+function fmtDate(id){var d=new Date(parseInt(id,36)*1000+8*3600*1000);return (d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日 '+String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');}
 
 /* ---------- 记录码 ---------- */
 function idxWidth(base){return base<=36?1:Math.ceil(Math.log(base)/Math.log(36));}
