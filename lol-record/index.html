@@ -88,7 +88,6 @@ input[type=text]:focus{outline:none;border-color:#2563eb}
 <button data-act="tab" data-tab="group"><span class="ic">🎲</span>分组</button>
 <button data-act="tab" data-tab="rank"><span class="ic">🏆</span>战绩</button>
 <button data-act="tab" data-tab="pair"><span class="ic">🔍</span>对位</button>
-<button data-act="tab" data-tab="sync"><span class="ic">🔄</span>同步</button>
 <button data-act="tab" data-tab="roster"><span class="ic">👥</span>名单</button>
 </nav>
 </div>
@@ -246,7 +245,6 @@ function render(){
   if(curTab==='group')el.innerHTML=renderGroup();
   else if(curTab==='rank')el.innerHTML=renderRank();
   else if(curTab==='pair')el.innerHTML=renderPair();
-  else if(curTab==='sync')el.innerHTML=renderSync();
   else el.innerHTML=renderRoster();
 }
 function renderGroup(){
