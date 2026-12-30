@@ -1,0 +1,13 @@
+{
+  "name": "lol-record-sync",
+  "version": "1.0.0",
+  "private": true,
+  "description": "随机分组战绩榜网页 + 飞书表格总库同步代理",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
