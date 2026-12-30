@@ -115,20 +115,18 @@ async function readCloud() {
 }
 
 function mergeState(remote, incoming) {
-  const delM = new Set((Array.isArray(incoming.deleted) ? incoming.deleted : []).map(String));
   const delN = new Set((Array.isArray(incoming.deletedNames) ? incoming.deletedNames : []).map(String));
   const incM = Array.isArray(incoming.matches) ? incoming.matches : [];
   const incR = Array.isArray(incoming.roster) ? incoming.roster : [];
 
   const mmap = new Map();
   for (const m of remote.matches) {
-    if (delM.has(String(m.id))) continue;
     mmap.set(String(m.id), m);
   }
   for (const m of incM) {
     if (!m || m.id == null) continue;
     const id = String(m.id);
-    if (delM.has(id) || mmap.has(id)) continue;
+    if (mmap.has(id)) continue;
     const winner = String(m.winner || '').toUpperCase();
     const a = Array.isArray(m.a) ? m.a.filter(Boolean) : [];
     const b = Array.isArray(m.b) ? m.b.filter(Boolean) : [];

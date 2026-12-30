@@ -98,13 +98,13 @@ input[type=text]:focus{outline:none;border-color:#2563eb}
 'use strict';
 var CS='0123456789abcdefghijklmnopqrstuvwxyz';
 var KEY='fenzu-v1';
-var state={roster:[],matches:[],lock:null,deleted:[],deletedNames:[],dirty:false};
+var state={roster:[],matches:[],lock:null,deletedNames:[],dirty:false};
 var curTab='group';
 var selPerson='';
 var toastTimer=null;
 
 function save(){localStorage.setItem(KEY,JSON.stringify(state));}
-function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.roster)&&Array.isArray(s.matches)){state={roster:s.roster,matches:s.matches,lock:s.lock||null,deleted:Array.isArray(s.deleted)?s.deleted:[],deletedNames:Array.isArray(s.deletedNames)?s.deletedNames:[],dirty:!!s.dirty};}}catch(e){}}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.roster)&&Array.isArray(s.matches)){state={roster:s.roster,matches:s.matches,lock:s.lock||null,deletedNames:Array.isArray(s.deletedNames)?s.deletedNames:[],dirty:!!s.dirty};}}catch(e){}}
 function findR(n){for(var i=0;i<state.roster.length;i++)if(state.roster[i].name===n)return state.roster[i];return null;}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show')},2400);}
@@ -126,7 +126,6 @@ function genCode(){
     .map(function(m){return m.id+'.'+m.winner+'.'+m.a.map(idx).join('')+'.'+m.b.map(idx).join('');}).join(';');
   return 'G2~'+names.join(',')+'~'+ms;
 }
-function untombMatch(id){if(state.deleted&&state.deleted.length)state.deleted=state.deleted.filter(function(x){return x!==id;});}
 function untombName(n){if(state.deletedNames&&state.deletedNames.length)state.deletedNames=state.deletedNames.filter(function(x){return x!==n;});}
 function applyMerge(code){
   code=(code||'').trim();
@@ -160,7 +159,6 @@ function applyMerge(code){
   }
   var newNames=[];
   names.forEach(function(n){if(!findR(n)){state.roster.push({name:n,resting:true});newNames.push(n);untombName(n);}});
-  newM.forEach(function(m){untombMatch(m.id);});
   state.matches.push.apply(state.matches,newM);
   markDirty();
   return {added:newM.length,skipped:skipped,newNames:newNames};
@@ -304,7 +302,7 @@ function renderRank(){
   h+='<div class="card"><div class="subhead"><h3>🕐 最近对战</h3><span class="cnt">只展示最近 10 场</span></div>';
   if(!state.matches.length)h+='<div class="empty">暂无对局</div>';
   hist.forEach(function(m){
-    h+='<div class="hrow"><div class="hd"><span class="dt">'+fmtDate(m.id)+'</span><span><span class="'+(m.winner==='A'?'wA':'wB')+'">'+m.winner+' 队胜</span> <button class="del" data-act="delMatch" data-mid="'+m.id+'" title="删除这场">🗑</button></span></div>';
+    h+='<div class="hrow"><div class="hd"><span class="dt">'+fmtDate(m.id)+'</span><span><span class="'+(m.winner==='A'?'wA':'wB')+'">'+m.winner+' 队胜</span></span></div>';
     h+='<div class="vs"><b class="wA">A</b> '+m.a.map(esc).join('、')+'　<b class="wB">vs</b> '+m.b.map(esc).join('、')+'</div></div>';
   });
   h+='</div>';
@@ -425,7 +423,7 @@ function importJSON(file){
       var s=JSON.parse(fr.result);
       if(!s||!Array.isArray(s.roster)||!Array.isArray(s.matches))throw new Error('结构不对');
       if(!confirm('导入会把备份数据与本机、云端合并（本机现有 '+state.matches.length+' 场），确定？'))return;
-      state={roster:s.roster,matches:s.matches,lock:s.lock||null,deleted:[],deletedNames:[],dirty:false};
+      state={roster:s.roster,matches:s.matches,lock:s.lock||null,deletedNames:[],dirty:false};
       markDirty();render();toast('导入成功：'+s.matches.length+' 场，正在同步云端');
     }catch(e){toast('导入失败：'+(e.message||e));}
   };
@@ -502,7 +500,6 @@ function adoptCloud(data){
     state.lock.b=state.lock.b.filter(function(n){return has[n];});
     if(!state.lock.a.length&&!state.lock.b.length)state.lock=null;
   }
-  state.deleted=[];
   state.deletedNames=[];
   state.dirty=false;
   save();
@@ -516,7 +513,7 @@ function pushSync(){
   var ver=SYNC.ver;
   SYNC.status='syncing';SYNC.msg='';
   updateSub();
-  var payload={roster:state.roster,matches:state.matches,deleted:state.deleted||[],deletedNames:state.deletedNames||[]};
+  var payload={roster:state.roster,matches:state.matches,deletedNames:state.deletedNames||[]};
   fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
     .then(function(r){return r.json();})
     .then(function(j){
@@ -586,7 +583,6 @@ document.addEventListener('click',function(e){
   else if(act==='sync'){syncNow();}
   else if(act==='pull'){if(state.dirty)pushSync();else pullState(false);}
   else if(act==='clear'){if(confirm('清空本机缓存？云端总库不受影响，下次刷新会从云端恢复')){clearTimeout(SYNC.timer);clearTimeout(SYNC.retry);SYNC.retry=null;state={roster:[],matches:[],lock:null,deleted:[],deletedNames:[],dirty:false};selPerson='';save();render();toast('已清空本机缓存');}}
-  else if(act==='delMatch'){if(confirm('删除这一场记录？删除后云端也会同步删除')){state.deleted=(state.deleted||[]).concat([el.dataset.mid]);state.matches=state.matches.filter(function(m){return m.id!==el.dataset.mid;});markDirty();render();toast('已删除这一场');}}
 });
 document.addEventListener('keydown',function(e){
   if(e.key==='Enter'&&e.target&&e.target.id==='nameIn')addName();
